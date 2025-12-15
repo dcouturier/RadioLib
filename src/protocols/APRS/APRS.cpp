@@ -54,22 +54,28 @@ int16_t APRSClient::sendPosition(char* destCallsign, uint8_t destSSID, const cha
   #endif
 
   // build the info field
+  #if RADIOLIB_STATIC_ONLY
+    size_t infoSize = RADIOLIB_STATIC_ARRAY_SIZE;
+  #else
+    size_t infoSize = len + 2 + RADIOLIB_APRS_MAX_LEN;
+  #endif
+
   if(msg != NULL) {
     if(time != NULL) {
       // timestamp and message
-      sprintf(info, RADIOLIB_APRS_DATA_TYPE_POSITION_TIME_MSG "%s%s%c%s%c%s", time, lat, table, lon, symbol, msg);
+      snprintf(info, infoSize, RADIOLIB_APRS_DATA_TYPE_POSITION_TIME_MSG "%s%s%c%s%c%s", time, lat, table, lon, symbol, msg);
     } else {
       // message, no timestamp
-      sprintf(info, RADIOLIB_APRS_DATA_TYPE_POSITION_NO_TIME_MSG "%s%c%s%c%s", lat, table, lon, symbol, msg);
+      snprintf(info, infoSize, RADIOLIB_APRS_DATA_TYPE_POSITION_NO_TIME_MSG "%s%c%s%c%s", lat, table, lon, symbol, msg);
     }
   
   } else {
     if(time != NULL) {
       // timestamp, no message
-      sprintf(info, RADIOLIB_APRS_DATA_TYPE_POSITION_TIME_NO_MSG "%s%s%c%s%c", time, lat, table, lon, symbol);
+      snprintf(info, infoSize, RADIOLIB_APRS_DATA_TYPE_POSITION_TIME_NO_MSG "%s%s%c%s%c", time, lat, table, lon, symbol);
     } else {
       // no message, no timestamp
-      sprintf(info, RADIOLIB_APRS_DATA_TYPE_POSITION_NO_TIME_NO_MSG "%s%c%s%c", lat, table, lon, symbol);
+      snprintf(info, infoSize, RADIOLIB_APRS_DATA_TYPE_POSITION_NO_TIME_NO_MSG "%s%c%s%c", lat, table, lon, symbol);
     }
 
   }
@@ -200,6 +206,11 @@ int16_t APRSClient::sendMicE(float lat, float lon, uint16_t heading, uint16_t sp
   info[infoPos++] = table;
 
   // onto the optional stuff - check telemetry first
+  size_t infoAllocatedLen = infoLen;
+  #if RADIOLIB_STATIC_ONLY
+    infoAllocatedLen = RADIOLIB_STATIC_ARRAY_SIZE;
+  #endif
+
   if(telemLen > 0) {
     if(telemLen == 2) {
       info[infoPos++] = RADIOLIB_APRS_MIC_E_TELEMETRY_LEN_2;
@@ -207,7 +218,11 @@ int16_t APRSClient::sendMicE(float lat, float lon, uint16_t heading, uint16_t sp
       info[infoPos++] = RADIOLIB_APRS_MIC_E_TELEMETRY_LEN_5;
     }
     for(uint8_t i = 0; i < telemLen; i++) {
-      sprintf(&(info[infoPos]), "%02X", telem[i]);
+      // we need at least 3 bytes: 2 for the hex value, 1 for null terminator
+      if(infoPos + 3 > infoAllocatedLen) {
+        break;
+      }
+      snprintf(&(info[infoPos]), infoAllocatedLen - infoPos, "%02X", telem[i]);
       infoPos += 2;
     }
 

@@ -69,28 +69,26 @@ void rlb_hexdump(const char* level, const uint8_t* data, size_t len, uint32_t of
   size_t rem_len = len;
   for(size_t i = 0; i < len; i+=16) {
     char str[120];
-    sprintf(str, "%08" PRIx32 ": ", (uint32_t)i+offset);
+    snprintf(str, sizeof(str), "%08" PRIx32 ": ", (uint32_t)i+offset);
     size_t line_len = 16;
     if(rem_len < line_len) {
       line_len = rem_len;
     }
     for(size_t j = 0; j < line_len; j+=width) {
       if(width > 1) {
-        int m = 0;
-        int step = width/2;
-        if(be) {
-          step *= -1;
-        }
-        for(int32_t k = width - 1; k >= -width + 1; k+=step) {
-          sprintf(&str[10 + (j+m)*3], "%02x ", data[i+j+k+m]);
-          m++;
+        for(int k = 0; k < width; k++) {
+          int index = i + j + k;
+          if(be) {
+            index = i + j + (width - 1 - k);
+          }
+          snprintf(&str[10 + (j+k)*3], sizeof(str) - (10 + (j+k)*3), "%02x ", data[index]);
         }
       } else {
-        sprintf(&str[10 + (j)*3], "%02x ", data[i+j]);
+        snprintf(&str[10 + (j)*3], sizeof(str) - (10 + (j)*3), "%02x ", data[i+j]);
       }
     }
     for(size_t j = line_len; j < 16; j++) {
-      sprintf(&str[10 + j*3], "   ");
+      snprintf(&str[10 + j*3], sizeof(str) - (10 + j*3), "   ");
     }
     str[58] = ' ';
 
@@ -102,12 +100,15 @@ void rlb_hexdump(const char* level, const uint8_t* data, size_t len, uint32_t of
         c = '.';
       } else if(c == '%') {
         *strPtr++ = '%';
+        // check we don't overflow the buffer
+        if((strPtr - str) >= (long)sizeof(str)) {
+          break;
+        }
       }
-      sprintf(strPtr++, "%c", c);
-      
+      snprintf(strPtr++, sizeof(str) - (strPtr - str), "%c", c);
     }
     for(size_t j = line_len; j < 16; j++) {
-      sprintf(strPtr++, "   ");
+      snprintf(strPtr++, sizeof(str) - (strPtr - str), "   ");
     }
     if(level) {
       RADIOLIB_DEBUG_PRINT_LVL("", "%s", level);

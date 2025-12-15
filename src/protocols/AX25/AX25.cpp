@@ -61,8 +61,10 @@ AX25Frame::AX25Frame(const AX25Frame& frame)
     infoLen(frame.infoLen),
     rcvSeqNumber(frame.rcvSeqNumber),
     sendSeqNumber(frame.sendSeqNumber) {
-  strncpy(this->destCallsign, frame.destCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN + 1);
-  strncpy(this->srcCallsign, frame.srcCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN + 1);
+  strncpy(this->destCallsign, frame.destCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN);
+  this->destCallsign[RADIOLIB_AX25_MAX_CALLSIGN_LEN] = '\0';
+  strncpy(this->srcCallsign, frame.srcCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN);
+  this->srcCallsign[RADIOLIB_AX25_MAX_CALLSIGN_LEN] = '\0';
 
   if(frame.infoLen) {
     #if !RADIOLIB_STATIC_ONLY
@@ -206,7 +208,8 @@ AX25Client::AX25Client(const AX25Client& ax25)
   : phyLayer(ax25.phyLayer),
     sourceSSID(ax25.sourceSSID),
     preambleLen(ax25.preambleLen) {
-  strncpy(sourceCallsign, ax25.sourceCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN + 1);
+  strncpy(sourceCallsign, ax25.sourceCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN);
+  sourceCallsign[RADIOLIB_AX25_MAX_CALLSIGN_LEN] = '\0';
   #if !RADIOLIB_EXCLUDE_AFSK
   if(ax25.bellModem) {
     this->audio = ax25.audio;
@@ -220,7 +223,8 @@ AX25Client& AX25Client::operator=(const AX25Client& ax25) {
     this->phyLayer = ax25.phyLayer;
     this->sourceSSID = ax25.sourceSSID;
     this->preambleLen = ax25.preambleLen;
-    strncpy(sourceCallsign, ax25.sourceCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN + 1);
+    strncpy(sourceCallsign, ax25.sourceCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN);
+    sourceCallsign[RADIOLIB_AX25_MAX_CALLSIGN_LEN] = '\0';
     #if !RADIOLIB_EXCLUDE_AFSK
     if(ax25.bellModem) {
       this->audio = ax25.audio;
@@ -503,7 +507,8 @@ int16_t AX25Client::sendFrame(AX25Frame* frame) {
 }
 
 void AX25Client::getCallsign(char* buff) {
-  strncpy(buff, sourceCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN + 1);
+  strncpy(buff, sourceCallsign, RADIOLIB_AX25_MAX_CALLSIGN_LEN);
+  buff[RADIOLIB_AX25_MAX_CALLSIGN_LEN] = '\0';
 }
 
 uint8_t AX25Client::getSSID() {
